@@ -1,94 +1,69 @@
-#include <opencv2/opencv.hpp>
-#include <cuda_runtime.h>
-#include <iostream>
+# CUDA GPU-Accelerated Image Grayscale Converter
 
-using namespace cv;
-using namespace std;
+## Overview
 
-__global__ void grayscaleKernel(
-    unsigned char* input,
-    unsigned char* output,
-    int width,
-    int height,
-    int channels)
-{
-    int x = blockIdx.x * blockDim.x + threadIdx.x;
-    int y = blockIdx.y * blockDim.y + threadIdx.y;
+This project demonstrates GPU-accelerated image processing using CUDA and OpenCV. The application converts a colored image into a grayscale image using CUDA kernels and parallel GPU computation.
 
-    if (x < width && y < height)
-    {
-        int idx = (y * width + x) * channels;
+The project highlights:
+- CUDA kernel execution
+- GPU memory allocation and transfer
+- Parallel image processing
+- OpenCV image handling
 
-        unsigned char blue = input[idx];
-        unsigned char green = input[idx + 1];
-        unsigned char red = input[idx + 2];
+---
 
-        unsigned char gray =
-            0.299f * red +
-            0.587f * green +
-            0.114f * blue;
+## Project Structure
 
-        output[y * width + x] = gray;
-    }
-}
+### bin/
+Contains compiled executable files.
 
-int main()
-{
-    Mat image = imread("data/Lena.png");
+### data/
+Contains input and output images used for processing.
 
-    if (image.empty())
-    {
-        cout << "Image not found" << endl;
-        return -1;
-    }
+### lib/
+Contains external libraries if needed.
 
-    int width = image.cols;
-    int height = image.rows;
-    int channels = image.channels();
+### src/
+Contains CUDA source code files.
 
-    int inputSize = width * height * channels;
-    int outputSize = width * height;
+---
 
-    unsigned char *d_input, *d_output;
+## Technologies Used
 
-    cudaMalloc((void**)&d_input, inputSize);
-    cudaMalloc((void**)&d_output, outputSize);
+- CUDA
+- C++
+- OpenCV
+- NVIDIA GPU Computing
 
-    cudaMemcpy(
-        d_input,
-        image.data,
-        inputSize,
-        cudaMemcpyHostToDevice);
+---
 
-    dim3 threads(16, 16);
+## Input
 
-    dim3 blocks(
-        (width + 15) / 16,
-        (height + 15) / 16);
+Input image:
+<img width="833" height="625" alt="Lena" src="https://github.com/user-attachments/assets/7acf3e3c-a62f-442a-8bf6-033da665ad2f" />
 
-    grayscaleKernel<<<blocks, threads>>>(
-        d_input,
-        d_output,
-        width,
-        height,
-        channels);
 
-    cudaDeviceSynchronize();
+---
 
-    Mat grayImage(height, width, CV_8UC1);
+## Output
 
-    cudaMemcpy(
-        grayImage.data,
-        d_output,
-        outputSize,
-        cudaMemcpyDeviceToHost);
+Generated grayscale image:
+<img width="1666" height="1250" alt="output" src="https://github.com/user-attachments/assets/4e7363ad-4d15-416e-888f-fb24590ec6b2" />
 
-    imwrite("data/output.png", grayImage);
 
-    cout << "Grayscale conversion completed" << endl;
+---
 
-    cudaFree(d_input);
-    cudaFree(d_output);
+## Build Instructions
 
-    return 0;
-}
+Run the following command:
+
+```bash
+make
+```
+---
+
+## Run Instructions
+
+Execute the program using:
+
+```./bin/grayscale.exe```
